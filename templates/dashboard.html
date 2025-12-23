@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>分析報告: {{ study.title }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark mb-4">
+    <div class="container">
+        <a class="navbar-brand" href="#">Q 分析報告</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                        ⚙️ 功能選單
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="/admin">🗂️ 回專案大廳</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="/study/{{ study.id }}">📝 前台預覽</a></li>
+                        <li><a class="dropdown-item" href="/admin/study/{{ study.id }}">🔧 後台管理</a></li>
+                    </ul>
+                </li>
+            </ul>
+            <span class="navbar-text text-white">{{ study.title }}</span>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+    <h2 class="text-center mb-4">{{ study.title }} - 觀點分析</h2>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header bg-dark text-white">受試者相關性 (Heatmap)</div>
+                <div class="card-body text-center">
+                    {% if plot_url %}
+                        <img src="data:image/png;base64,{{ plot_url }}" class="img-fluid rounded">
+                    {% else %}
+                        <p class="text-muted py-5">資料不足，無法繪製。</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header bg-secondary text-white">相關係數數據</div>
+                <div class="card-body overflow-auto dashboard-table-container">
+                    {{ table_html | safe }}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <hr class="my-5">
+
+    <h3 class="text-center mb-4">🧠 因素分析與觀點特徵</h3>
+    <div class="row">
+        <div class="col-md-5">
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">人員分組 (Loadings)</div>
+                <div class="card-body overflow-auto dashboard-table-container">
+                    {{ loadings_html | safe }}
+                </div>
+            </div>
+        </div>
+        <div class="col-md-7">
+            <div class="card mb-4">
+                <div class="card-header bg-success text-white">各類型核心觀點 (Z-Score)</div>
+                <div class="card-body">
+                    {{ top_cards_html | safe }}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

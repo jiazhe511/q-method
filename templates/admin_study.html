@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>管理: {{ study.title }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-expand-lg navbar-dark mb-4">
+    <div class="container">
+        <a class="navbar-brand" href="/admin">🔧 後台管理</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle active" href="#" role="button" data-bs-toggle="dropdown">
+                        ⚙️ 功能選單
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="/admin">🗂️ 回專案大廳</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="/study/{{ study.id }}">📝 前台預覽 (填寫)</a></li>
+                        <li><a class="dropdown-item" href="/study/{{ study.id }}/dashboard">📊 分析儀表板</a></li>
+                    </ul>
+                </li>
+            </ul>
+            <span class="navbar-text text-white">正在管理：{{ study.title }}</span>
+        </div>
+    </div>
+</nav>
+
+<div class="container pb-5">
+    
+    <div class="card mb-4 shadow-sm">
+        <div class="card-body d-flex justify-content-between align-items-center">
+            <h5 class="m-0">目前已收集：<span class="badge bg-success">{{ result_count }} 份</span></h5>
+            <div>
+                <a href="/study/{{ study.id }}" class="btn btn-outline-primary btn-sm me-2">📝 前台預覽</a>
+                <a href="/admin/study/{{ study.id }}/export_excel" class="btn btn-success btn-sm me-2">📥 下載 Excel</a>
+                <a href="/admin/study/{{ study.id }}/reset_results" class="btn btn-outline-danger btn-sm" onclick="return confirm('警告：確定清空此研究的所有數據？')">🗑️ 清空數據</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-4 shadow-sm border-primary">
+        <div class="card-header bg-primary text-white fw-bold">⚙️ 研究設定</div>
+        <div class="card-body">
+            <form action="/admin/study/{{ study.id }}/update_settings" method="POST" onsubmit="return validateForm()">
+                <div class="mb-4">
+                    <label class="form-label fw-bold">研究標題</label>
+                    <input type="text" name="title" class="form-control" value="{{ study.title }}" required>
+                </div>
+                <hr>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">金字塔結構設定</label>
+                    <div class="d-flex align-items-center mb-3 p-2 bg-light rounded">
+                        <label class="me-2 fw-bold">量表範圍: ±</label>
+                        <input type="number" id="rangeInput" class="form-control" style="width: 80px;" value="1" min="1" max="6" onchange="generateGridInputs()">
+                    </div>
+                    <div class="p-3 border rounded mb-3">
+                        <div id="gridInputsContainer" class="d-flex justify-content-center gap-2 flex-wrap align-items-end"></div>
+                        <div class="text-center mt-3 pt-2 border-top">
+                            <strong>總容量: <span id="totalCapacity" class="text-primary fs-5">0</span> 張</strong>
+                            <span class="text-muted mx-3">|</span>
+                            <span>題目數: <strong>{{ statements|length }}</strong> 題</span>
+                            <div id="countWarning" class="alert alert-warning mt-2 d-none">⚠️ 容量與題目數不符！</div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small text-muted">預覽：</label>
+                        <div id="shapePreview" class="d-flex justify-content-center align-items-end gap-1 border-bottom" style="height: 100px;"></div>
+                    </div>
+                    <input type="hidden" name="grid_config" id="hiddenJsonInput" value="{{ study.grid_config }}">
+                    <input type="hidden" id="statementCountInput" value="{{ statements|length }}">
+                </div>
+                <button class="btn btn-primary w-100">💾 儲存設定</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-dark text-white">Q 樣本題目管理</div>
+        <div class="card-body">
+            <form action="/admin/study/{{ study.id }}/add_statement" method="POST" class="input-group mb-3">
+                <input type="text" name="text" class="form-control" placeholder="新增題目..." required>
+                <button class="btn btn-success">➕</button>
+            </form>
+            <table class="table table-striped align-middle">
+                {% for s in statements %}
+                <tr>
+                    <td style="width: 50px;">{{ s.id }}</td>
+                    <td>{{ s.text }}</td>
+                    <td style="width: 80px;"><a href="/admin/study/{{ study.id }}/delete_statement/{{ s.id }}" class="btn btn-danger btn-sm" onclick="return confirm('確定刪除？')">刪除</a></td>
+                </tr>
+                {% endfor %}
+            </table>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() { loadFromJson(); });
+    function loadFromJson() {
+        const jsonStr = document.getElementById('hiddenJsonInput').value;
+        try {
+            const config = JSON.parse(jsonStr);
+            const scores = Object.keys(config).map(k => parseInt(k));
+            if (scores.length > 0) { document.getElementById('rangeInput').value = Math.max(...scores.map(Math.abs)); }
+            generateGridInputs(config);
+        } catch (e) { generateGridInputs(); }
+    }
+    function generateGridInputs(existingConfig = null) {
+        const range = parseInt(document.getElementById('rangeInput').value);
+        const container = document.getElementById('gridInputsContainer');
+        container.innerHTML = '';
+        let scores = [];
+        for (let i = -range; i <= range; i++) scores.push(i);
+        scores.forEach(score => {
+            const wrapper = document.createElement('div'); wrapper.className = 'text-center'; wrapper.style.minWidth = '50px';
+            const label = document.createElement('div');
+            label.className = 'fw-bold mb-1 small ' + (score===0?'text-secondary':score>0?'text-success':'text-danger');
+            label.innerText = (score > 0 ? '+' + score : score);
+            const input = document.createElement('input');
+            input.type = 'number'; input.className = 'form-control form-control-sm text-center capacity-input shadow-sm';
+            input.min = '0'; input.setAttribute('data-score', score);
+            input.value = (existingConfig && existingConfig[String(score)] !== undefined) ? existingConfig[String(score)] : 1;
+            input.oninput = updateCalculations;
+            wrapper.append(label, input); container.append(wrapper);
+        });
+        updateCalculations();
+    }
+    function updateCalculations() {
+        const inputs = document.querySelectorAll('.capacity-input');
+        const shapePreview = document.getElementById('shapePreview');
+        const hiddenInput = document.getElementById('hiddenJsonInput');
+        const totalSpan = document.getElementById('totalCapacity');
+        const countWarning = document.getElementById('countWarning');
+        const statementCount = parseInt(document.getElementById('statementCountInput').value);
+        let total = 0; let config = {}; let maxVal = 0;
+        shapePreview.innerHTML = '';
+        inputs.forEach(input => {
+            const val = parseInt(input.value) || 0; const score = input.getAttribute('data-score');
+            config[score] = val; total += val; if (val > maxVal) maxVal = val;
+        });
+        totalSpan.innerText = total;
+        if (total !== statementCount) { countWarning.classList.remove('d-none'); totalSpan.className = 'text-danger fs-5'; } 
+        else { countWarning.classList.add('d-none'); totalSpan.className = 'text-primary fs-5'; }
+        hiddenInput.value = JSON.stringify(config);
+        inputs.forEach(input => {
+            const val = parseInt(input.value) || 0; const score = parseInt(input.getAttribute('data-score'));
+            const bar = document.createElement('div'); const heightPercent = maxVal > 0 ? (val / maxVal) * 100 : 0;
+            bar.className = 'preview-bar'; bar.style.width = '20px'; bar.style.height = Math.max(heightPercent, 5) + '%';
+            bar.style.borderRadius = '3px 3px 0 0';
+            bar.style.backgroundColor = score < 0 ? '#dc3545' : score > 0 ? '#198754' : '#6c757d';
+            if(score===0) bar.style.opacity = '0.7'; shapePreview.appendChild(bar);
+        });
+    }
+    function validateForm() { return true; }
+</script>
+</body>
+</html>

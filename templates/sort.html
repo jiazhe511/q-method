@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark mb-4">
+    <div class="container">
+        <a class="navbar-brand me-4" href="/">{{ title }}</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        ⚙️ 功能選單
+                    </a>
+                    <ul class="dropdown-menu" aria-labelledby="navbarDropdown">
+                        <li><a class="dropdown-item" href="/admin">🗂️ 回專案大廳</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="/admin/study/{{ study.id }}">🔧 後台管理</a></li>
+                        <li><a class="dropdown-item" href="/study/{{ study.id }}/dashboard">📊 分析儀表板</a></li>
+                    </ul>
+                </li>
+            </ul>
+            <div class="d-flex text-white">
+                <span class="badge bg-secondary me-2" id="stepBadge">Step 1: 粗略分類</span>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+    <div id="intro-section" class="mb-4">
+        <div class="card p-4 shadow-sm">
+            <h4>歡迎參與研究</h4>
+            <p class="text-muted">請輸入您的暱稱開始填答。</p>
+            <input type="text" id="participantName" class="form-control form-control-lg" placeholder="您的暱稱">
+        </div>
+    </div>
+    <div class="alert alert-info shadow-sm"><h5 class="m-0" id="instructionText">👉 第一步：請將下方卡片依直覺分到三個箱子中。</h5></div>
+
+    <div id="source-section" class="mb-4">
+        <div class="card">
+            <div class="card-header bg-light">待分類卡片 (剩餘 <span id="remainingCount">{{ statements|length }}</span> 張)</div>
+            <div class="card-body">
+                <div id="source-list" class="d-flex flex-wrap gap-2" style="min-height: 100px;">
+                    {% for item in statements %}
+                    <div class="q-card" data-id="{{ item.id }}">{{ item.text }}</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="step1-container" class="row g-3">
+        <div class="col-md-4">
+            <div class="rough-bucket bg-danger bg-opacity-10">
+                <h5 class="text-danger text-center fw-bold">👎 不同意</h5>
+                <div id="bucket-disagree" class="bucket-list d-flex flex-column gap-2"></div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="rough-bucket bg-secondary bg-opacity-10">
+                <h5 class="text-secondary text-center fw-bold">😐 中立</h5>
+                <div id="bucket-neutral" class="bucket-list d-flex flex-column gap-2"></div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="rough-bucket bg-success bg-opacity-10">
+                <h5 class="text-success text-center fw-bold">👍 同意</h5>
+                <div id="bucket-agree" class="bucket-list d-flex flex-column gap-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="step2-container" class="d-none animate-fade-in">
+        <div class="row text-center flex-nowrap overflow-auto pb-3">
+            {% for col in grid %}
+            <div class="col" style="min-width: 150px;">
+                <div class="p-2 mb-2 text-white {{ 'bg-danger' if col.score < 0 else 'bg-success' if col.score > 0 else 'bg-secondary' }}" style="border-radius: 5px;">
+                    <div style="font-size: 1.2rem; font-weight: bold;">{{ col.score }}</div>
+                    <small>(上限: {{ col.limit }}張)</small>
+                </div>
+                <div id="col-{{ col.score }}" class="q-column" data-limit="{{ col.limit }}"></div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="fixed-bottom bg-white border-top p-3 shadow-lg">
+        <div class="container d-flex justify-content-between align-items-center">
+            <span class="text-muted small">Q Method Platform</span>
+            <div>
+                <button id="btnNext" onclick="goToStep2()" class="btn btn-primary btn-lg px-5">下一步 ➡️</button>
+                <button id="btnSubmit" onclick="prepareSubmit()" class="btn btn-success btn-lg px-5 d-none">✅ 提交結果</button>
+                <button id="btnBack" onclick="backToStep1()" class="btn btn-outline-secondary d-none ms-2">⬅️ 返回</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="interviewModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white"><h5 class="modal-title">🎙️ 最後一步：請分享您的想法</h5></div>
+            <div class="modal-body">
+                <p class="text-muted">請簡短說明您選擇以下卡片的原因。</p>
+                <hr>
+                <div class="mb-4">
+                    <h6 class="text-success fw-bold">🌟 最同意：</h6>
+                    <div id="interview-agree-list" class="mb-2 p-2 bg-light border rounded"></div>
+                    <textarea id="comment-agree" class="form-control" rows="2" placeholder="原因..."></textarea>
+                </div>
+                <div class="mb-4">
+                    <h6 class="text-danger fw-bold">❌ 最不同意：</h6>
+                    <div id="interview-disagree-list" class="mb-2 p-2 bg-light border rounded"></div>
+                    <textarea id="comment-disagree" class="form-control" rows="2" placeholder="原因..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="finalSubmit()">🚀 確認並送出</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script id="grid-data-json" type="application/json">{{ grid | tojson | safe }}</script>
+<script>
+    const jsonString = document.getElementById('grid-data-json').textContent;
+    const gridData = JSON.parse(jsonString);
+    const gridScores = gridData.map(item => String(item.score));
+    let currentStep = 1; let interviewModal;
+
+    const sortableOptions = {
+        group: 'shared', animation: 150, emptyInsertThreshold: 20,
+        onMove: function (evt) {
+            const t = evt.to;
+            if (["source-list", "bucket-disagree", "bucket-neutral", "bucket-agree"].includes(t.id)) return true;
+            const max = parseInt(t.getAttribute("data-limit"));
+            if (t.querySelectorAll(".q-card").length >= max) return false;
+        }, onEnd: function() { updateRemainingCount(); }
+    };
+
+    new Sortable(document.getElementById("source-list"), sortableOptions);
+    new Sortable(document.getElementById("bucket-disagree"), sortableOptions);
+    new Sortable(document.getElementById("bucket-neutral"), sortableOptions);
+    new Sortable(document.getElementById("bucket-agree"), sortableOptions);
+    gridScores.forEach(s => { const el = document.getElementById("col-" + s); if (el) new Sortable(el, sortableOptions); });
+
+    function updateRemainingCount() { document.getElementById("remainingCount").innerText = document.getElementById("source-list").children.length; }
+
+    function goToStep2() {
+        if (!document.getElementById('participantName').value.trim()) { alert("請輸入暱稱！"); return; }
+        if (document.getElementById("source-list").children.length > 0) { alert("請先將所有卡片分類！"); return; }
+        currentStep = 2;
+        document.getElementById('step1-container').classList.remove('row'); document.getElementById('step1-container').classList.add('row', 'mb-4');
+        document.getElementById('source-section').classList.add('d-none'); document.getElementById('intro-section').classList.add('d-none');
+        document.getElementById('step2-container').classList.remove('d-none');
+        document.getElementById('btnNext').classList.add('d-none'); document.getElementById('btnSubmit').classList.remove('d-none'); document.getElementById('btnBack').classList.remove('d-none');
+        document.getElementById('stepBadge').innerText = "Step 2: 詳細排序"; document.getElementById('stepBadge').className = "badge bg-primary me-2";
+        document.getElementById('instructionText').innerHTML = "👉 第二步：將上方卡片拖入下方金字塔格子中 (需填滿)。";
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function backToStep1() {
+        currentStep = 1;
+        document.getElementById('source-section').classList.remove('d-none'); document.getElementById('intro-section').classList.remove('d-none');
+        document.getElementById('step2-container').classList.add('d-none');
+        document.getElementById('btnNext').classList.remove('d-none'); document.getElementById('btnSubmit').classList.add('d-none'); document.getElementById('btnBack').classList.add('d-none');
+        document.getElementById('stepBadge').innerText = "Step 1: 粗略分類"; document.getElementById('stepBadge').className = "badge bg-secondary me-2";
+        document.getElementById('instructionText').innerText = "👉 第一步：請將下方卡片依直覺分到三個箱子中。";
+    }
+
+    function prepareSubmit() {
+        if (document.getElementById('bucket-disagree').children.length + document.getElementById('bucket-neutral').children.length + document.getElementById('bucket-agree').children.length > 0) {
+             if(!confirm("您還有卡片未放入金字塔。\n確定要提交嗎？")) return;
+        }
+        const scores = gridScores.map(Number).sort((a,b) => a-b);
+        const getCardTexts = (score) => {
+            const el = document.getElementById("col-" + score); if (!el || el.children.length === 0) return "<i>(無卡片)</i>";
+            return Array.from(el.children).map(c => `• ${c.innerText}`).join("<br>");
+        };
+        document.getElementById('interview-disagree-list').innerHTML = getCardTexts(scores[0]);
+        document.getElementById('interview-agree-list').innerHTML = getCardTexts(scores[scores.length-1]);
+        interviewModal = new bootstrap.Modal(document.getElementById('interviewModal'));
+        interviewModal.show();
+    }
+
+    function finalSubmit() {
+        const name = document.getElementById('participantName').value.trim();
+        const sortResult = {};
+        gridScores.forEach(s => {
+            const col = document.getElementById("col-" + s); if (col) sortResult[s] = Array.from(col.children).map(c => c.getAttribute("data-id"));
+        });
+        const interviewData = { "agree_comment": document.getElementById('comment-agree').value, "disagree_comment": document.getElementById('comment-disagree').value };
+        fetch('/study/{{ study.id }}/submit', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: name, sort: sortResult, interview: interviewData })
+        }).then(r => r.json()).then(data => {
+            interviewModal.hide(); alert(data.message); location.reload();
+        }).catch(err => { console.error(err); alert("提交失敗"); });
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Q Sort — 職場言語性騷擾觀點研究（手機版）</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 0; background: #f5f5f7; color: #222; }
+  header { position: sticky; top: 0; z-index: 10; background: #ffffff; padding: 12px 16px 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+  header h1 { margin: 0; font-size: 1.2rem; }
+  header p { margin: 4px 0 0; font-size: 0.85rem; color: #555; }
+  main { padding: 12px 12px 80px; }
+  .summary-card { background: #ffffff; border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); font-size: 0.85rem; }
+  .summary-grid { display: grid; grid-template-columns: repeat(9, 1fr); gap: 2px; margin-top: 6px; overflow-x: auto; } /* 修改：設為 9 欄比較好預覽，或維持 repeat(3, 1fr) 看需求 */
+  .summary-item { background: #f2f2f7; border-radius: 4px; padding: 4px 2px; text-align: center; min-width: 30px; }
+  .summary-item span.score { font-weight: 600; display: block; }
+  .summary-item span.count { font-size: 0.75rem; color: #666; }
+  .summary-item.full { background-color: #d1e7dd; color: #0f5132; } /* 新增：滿額時變色 */
+  .statement-card { background: #ffffff; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+  .statement-text { font-size: 0.95rem; margin-bottom: 8px; line-height: 1.4; font-weight: 500;}
+  .statement-select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #ccc; font-size: 1rem; background-color: #fff; }
+  .field { margin-bottom: 8px; }
+  .field label { font-size: 0.8rem; color: #555; display: block; margin-bottom: 2px; }
+  .field input { width: 100%; padding: 8px; border-radius: 8px; border: 1px solid #ccc; font-size: 0.9rem; box-sizing: border-box; }
+  .btn-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #ffffff; box-shadow: 0 -2px 6px rgba(0,0,0,0.12); padding: 12px; display: flex; gap: 10px; z-index: 20; }
+  .btn { flex: 1; padding: 12px; border-radius: 10px; border: none; font-size: 1rem; font-weight: 600; cursor: pointer; }
+  .btn-primary { background: #007aff; color: #fff; }
+  .btn-secondary { background: #e5e5ea; color: #111; }
+  
+  /* 手機版優化 Grid 顯示 */
+  @media (max-width: 400px) {
+    .summary-grid { grid-template-columns: repeat(5, 1fr); gap: 4px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Q Sort 研究調查</h1>
+  <p>請為每一句語句選擇您對「這是不是言語性騷擾」的認同程度。</p>
+</header>
+
+<main>
+  <div class="summary-card">
+    <div class="field">
+      <label>受試者代碼（姓名縮寫或學號）：</label>
+      <input type="text" id="participant" placeholder="例如：A01">
+    </div>
+    <div style="margin-bottom: 5px;"><strong>分配狀態監控：</strong></div>
+    <div class="summary-grid" id="summary-grid">
+      </div>
+    <div style="margin-top:8px; font-size: 0.8rem; color:#666;">
+      * 當某分數變綠色代表已選滿，請勿再選。
+    </div>
+  </div>
+
+  <div id="statements-container">
+    </div>
+</main>
+
+<div class="btn-bar">
+  <button class="btn btn-secondary" onclick="resetAll()">重設</button>
+  <button class="btn btn-primary" onclick="submitToGoogle()">送出</button>
+</div>
+
+<script>
+  const limits = { "-4": 3, "-3": 4, "-2": 5, "-1": 6, "0": 7, "1": 6, "2": 5, "3": 4, "4": 3 };
+  const counts = { "-4": 0, "-3": 0, "-2": 0, "-1": 0, "0": 0, "1": 0, "2": 0, "3": 0, "4": 0 };
+  const statements = [
+    "(1) 當一個人講話具有冒犯意圖時，才會被認定為言語性騷擾。",
+    "(2) 言語性騷擾是由一連串的事件所構成。",
+    "(3) 把孕婦當成是一種病的言論可以是言語性騷擾。",
+    "(4) 成年人可以對兒童進行言語性騷擾。",
+    "(5) 任何因性別傾向而貶抑他人的言語可以是言語性騷擾。",
+    "(6) 猥褻電話可以是言語性騷擾。",
+    "(7) 被稱作「心愛的」可以是言語性騷擾。",
+    "(8) 一直糾纏著他人要求進行性行為可以是言語性騷擾。",
+    "(9) 兒童可以對成年人進行言語性騷擾。",
+    "(10) 暗示某女性私生活不檢點可以是言語性騷擾。",
+    "(11) 在員工拒絕性要求之後，上司開始批評其工作可以是言語性騷擾。",
+    "(12) 冒犯他人的性言論可以是言語性騷擾。",
+    "(13) 性別歧視與言語性騷擾有所不同。",
+    "(14) 因為男性不願意表現陽剛行為而被稱為是同性戀可以是言語性騷擾。",
+    "(15) 言語性騷擾可以是因為權力的濫用。",
+    "(16) 稱讚他人外貌可以是言語性騷擾。",
+    "(17) 暗示家務理應由女性負責可以是言語性騷擾。",
+    "(18) 詢問別人私人問題可以是言語性騷擾。",
+    "(19) 因女性不願意表現陰柔行為而被稱為是同性戀可以是言語性騷擾。",
+    "(20) 上司提出以性行為換取升遷的要求就是言語性騷擾。",
+    "(21) 是否構成言語性騷擾應由被騷擾者來決定。",
+    "(22) 任何因性別而貶抑他人的言語可以是言語性騷擾。",
+    "(23) 只有同性戀者才會言語性騷擾相同性別的人。",
+    "(24) 言語性騷擾可以發生在任何地方。",
+    "(25) 對男性的穿著做出性暗示的評論可以是言語性騷擾。",
+    "(26) 調情可以被誤認為言語性騷擾。",
+    "(27) 被稱作「親愛的」可以是言語性騷擾。",
+    "(28) 猥褻電子郵件可以是言語性騷擾。",
+    "(29) 言語性騷擾與性吸引往往沒有直接關係。",
+    "(30) 對女性的穿著作出有性暗示的評論可以是言語性騷擾。",
+    "(31) 暗示養育子女應由女性負責可以是言語性騷擾。",
+    "(32) 以稱呼他人是同性戀來羞辱對方可以是言語性騷擾。",
+    "(33) 暗示某男性私生活不檢點可以是言語性騷擾。",
+    "(34) 被稱作「寶貝」可以是言語性騷擾。",
+    "(35) 負面評論他人外貌可以是言語性騷擾。",
+    "(36) 講黃色笑話可以是言語性騷擾。",
+    "(37) 暗示女性應該穿著更有女人味的服裝可以是言語性騷擾。",
+    "(38) 反覆邀請他人約會可以是言語性騷擾。",
+    "(39) 任何暗示他人是「不成熟」的言語都可以是言語性騷擾。",
+    "(40) 友善的態度可能被誤認為言語性騷擾。",
+    "(41) 「言語性騷擾？不要鬧了！」男人跟女性調情是很正常的事情。",
+    "(42) 只有性相關的言論有明確指涉對象的時候才能稱為言語性騷擾。",
+    "(43) 在這個政治正確的時代，無心的言論很容易被誤解是言語性騷擾。"
+  ];
+
+  function buildSummary() {
+    const grid = document.getElementById("summary-grid");
+    grid.innerHTML = "";
+    const order = ["-4","-3","-2","-1","0","1","2","3","4"];
+    
+    order.forEach(s => {
+      const isFull = counts[s] >= limits[s];
+      const div = document.createElement("div");
+      // 修正：使用反引號 ` 進行字串拼接，並加入滿額變色邏輯
+      div.className = `summary-item ${isFull ? 'full' : ''}`;
+      div.innerHTML = `
+        <span class="score">${s}</span>
+        <span class="count">${counts[s]}/${limits[s]}</span>
+      `;
+      grid.appendChild(div);
+    });
+  }
+
+  function buildStatements() {
+    const container = document.getElementById("statements-container");
+    statements.forEach((txt, idx) => {
+      const card = document.createElement("div");
+      card.className = "statement-card";
+      
+      const textDiv = document.createElement("div");
+      textDiv.className = "statement-text";
+      textDiv.textContent = txt;
+      
+      const select = document.createElement("select");
+      select.className = "statement-select";
+      select.dataset.id = idx + 1;
+      select.dataset.prev = "";
+      
+      // 修正：使用反引號 ` 進行字串拼接
+      select.innerHTML = `
+        <option value="">請選擇分數</option>
+        <option value="-4">-4 最不認同</option>
+        <option value="-3">-3 比較不認同</option>
+        <option value="-2">-2 稍微不認同</option>
+        <option value="-1">-1 有點不認同</option>
+        <option value="0">0 中立／不好說</option>
+        <option value="1">+1 有點認同</option>
+        <option value="2">+2 稍微認同</option>
+        <option value="3">+3 比較認同</option>
+        <option value="4">+4 最認同</option>
+      `;
+      
+      select.onchange = () => updateScore(select);
+      card.appendChild(textDiv);
+      card.appendChild(select);
+      container.appendChild(card);
+    });
+  }
+
+  function updateScore(select) {
+    const oldScore = select.dataset.prev;
+    const newScore = select.value;
+
+    if (oldScore === newScore) return;
+
+    // 1. 先扣掉舊分數的計數
+    if (oldScore && counts.hasOwnProperty(oldScore)) {
+      counts[oldScore]--;
+    }
+
+    // 2. 如果是取消選擇（變回空白）
+    if (newScore === "") {
+      select.dataset.prev = "";
+      buildSummary();
+      return;
+    }
+
+    // 3. 檢查新分數是否已滿
+    if (counts[newScore] >= limits[newScore]) {
+      alert(`分數 【${newScore}】 的額度已滿（${limits[newScore]} 句）。\n請先將其他此分數的題目改選別的，才能選擇此題。`);
+      
+      // 還原選擇
+      if (oldScore) {
+        counts[oldScore]++; // 把舊的加回來
+        select.value = oldScore;
+        select.dataset.prev = oldScore;
+      } else {
+        select.value = "";
+        select.dataset.prev = "";
+      }
+      buildSummary();
+      return;
+    }
+
+    // 4. 加上新分數計數
+    counts[newScore]++;
+    select.dataset.prev = newScore;
+    buildSummary();
+  }
+
+  function resetAll() {
+    if (!confirm("確定要把全部分數重設嗎？")) return;
+    Object.keys(counts).forEach(k => counts[k] = 0);
+    document.querySelectorAll(".statement-select").forEach(sel => {
+      sel.value = "";
+      sel.dataset.prev = "";
+    });
+    buildSummary();
+  }
+
+  function submitToGoogle() {
+    const participant = document.getElementById("participant").value.trim();
+    if (!participant) {
+        alert("請填寫受試者代碼！");
+        document.getElementById("participant").focus();
+        return;
+    }
+
+    const selects = document.querySelectorAll(".statement-select");
+    const answers = [];
+    let filled = 0;
+
+    selects.forEach((sel, idx) => {
+      const score = sel.value || "";
+      if (score !== "") filled++;
+      answers.push({
+        id: idx + 1,
+        content: statements[idx],
+        score: score
+      });
+    });
+
+    if (filled !== statements.length) {
+      if (!confirm(`警告：目前只填了 ${filled} 題（共 ${statements.length} 題）。\n\n確定要送出未完成的問卷嗎？`)) {
+        return;
+      }
+    }
+
+    const payload = { participant, answers };
+    const btn = document.querySelector('.btn-primary');
+    const originalText = btn.textContent;
+    btn.textContent = "傳送中...";
+    btn.disabled = true;
+
+    // 呼叫 Google Apps Script
+    // 注意：如果是本地端測試，google 未定義是正常的
+    if (typeof google === 'undefined') {
+        alert("本地測試模式：無法傳送到 Google Sheet。\n\n資料內容：\n" + JSON.stringify(payload));
+        btn.textContent = originalText;
+        btn.disabled = false;
+        return;
+    }
+
+    google.script.run
+      .withSuccessHandler(() => {
+        alert("✅ 已成功送出！感謝您的填答。");
+        resetAll();
+        document.getElementById("participant").value = "";
+        btn.textContent = originalText;
+        btn.disabled = false;
+      })
+      .withFailureHandler(err => {
+        alert("❌ 送出失敗，請檢查網路或聯絡管理員。\n錯誤訊息：" + err.message);
+        btn.textContent = originalText;
+        btn.disabled = false;
+      })
+      .saveResponse(payload);
+  }
+
+  // 初始化
+  buildSummary();
+  buildStatements();
+</script>
+
+</body>
+</html>

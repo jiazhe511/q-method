@@ -1,0 +1,7 @@
+flask
+pandas
+numpy
+seaborn
+matplotlib
+factor_analyzer
+openpyxl

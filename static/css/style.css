@@ -1,0 +1,158 @@
+/* =========================================
+   1. 字體與全域設定 (Global)
+   ========================================= */
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap');
+
+body {
+    font-family: 'Noto Sans TC', sans-serif; /* 使用現代黑體 */
+    background-color: #f3f4f6; /* 更柔和的灰 */
+    color: #333;
+    padding-bottom: 100px;
+    letter-spacing: 0.5px;
+}
+
+/* =========================================
+   2. 導覽列美化 (Navbar)
+   ========================================= */
+/* 覆蓋 Bootstrap 預設顏色，改用漸層 */
+.navbar {
+    background: linear-gradient(135deg, #4e73df 0%, #224abe 100%) !important;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+.navbar-brand {
+    font-weight: 700;
+    font-size: 1.3rem;
+    letter-spacing: 1px;
+}
+
+/* =========================================
+   3. 卡片優化 (Cards & Containers)
+   ========================================= */
+.card {
+    border: none; /* 移除醜醜的邊框 */
+    border-radius: 12px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.05); /* 輕微陰影 */
+    transition: transform 0.2s, box-shadow 0.2s;
+    background-color: #fff;
+}
+
+/* 卡片標題區 */
+.card-header {
+    background-color: #fff;
+    border-bottom: 1px solid #f0f0f0;
+    font-weight: 700;
+    color: #4e73df;
+    border-radius: 12px 12px 0 0 !important;
+    padding: 15px 20px;
+}
+
+/* =========================================
+   4. Q-Card (拖曳的小卡片)
+   ========================================= */
+.q-card {
+    background: #ffffff;
+    border: 1px solid #e3e6f0;
+    border-left: 4px solid #4e73df; /* 左側加一條色條，更有質感 */
+    padding: 12px 15px;
+    margin-bottom: 8px;
+    cursor: grab;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    font-size: 0.95rem;
+    font-weight: 500;
+    user-select: none;
+    transition: all 0.2s ease;
+}
+
+.q-card:hover {
+    transform: translateY(-2px); /* 滑鼠移過去微微浮起 */
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.q-card:active {
+    cursor: grabbing;
+    background-color: #f8f9fa;
+}
+
+/* =========================================
+   5. 分類區域 (Buckets & Columns)
+   ========================================= */
+/* 粗略分類的大箱子 */
+.rough-bucket {
+    min-height: 400px;
+    border-radius: 15px;
+    padding: 20px;
+    border: 2px dashed rgba(0,0,0,0.1); /* 虛線框 */
+    display: flex;
+    flex-direction: column;
+    background-color: #fff;
+    transition: background-color 0.3s;
+}
+
+/* 讓箱子標題好看一點 */
+.rough-bucket h5 {
+    margin-bottom: 15px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-size: 1.1rem;
+}
+
+/* 實際接收拖曳的清單區域 */
+.bucket-list {
+    flex-grow: 1;
+    background-color: #f8f9fc; /* 淡淡的灰藍色 */
+    border-radius: 10px;
+    padding: 10px;
+    border: 1px solid #eaecf4;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.03); /* 內陰影 */
+}
+
+/* 金字塔格子 */
+.q-column {
+    min-height: 400px;
+    background: #eaecf4;
+    border-radius: 10px;
+    padding: 10px;
+    border: 2px dashed #d1d3e2;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
+}
+
+/* 格子標題 (分數) */
+.column-header {
+    font-weight: bold;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+/* =========================================
+   6. 按鈕與其他元件
+   ========================================= */
+.btn {
+    border-radius: 8px; /* 圓角按鈕 */
+    font-weight: 600;
+    padding: 8px 20px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.btn-primary {
+    background-color: #4e73df;
+    border-color: #4e73df;
+}
+
+.btn-primary:hover {
+    background-color: #2e59d9;
+    border-color: #2653d4;
+}
+
+/* 後台預覽條 */
+.preview-bar {
+    transition: height 0.3s ease, background-color 0.3s ease;
+}
+
+/* 儀表板表格 */
+.table {
+    background-color: white;
+    border-radius: 10px;
+    overflow: hidden; /* 讓圓角生效 */
+}
